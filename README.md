@@ -7,5 +7,5 @@ Iliyas's personal agent skills, installable into any project with
 npx skills add iliyasone/skills          # picks up gh auth automatically
 ```
 
-Each skill lives in `skills/<name>/SKILL.md`. The repo is private: whoever can
-read it can install from it.
+Each skill lives in `skills/<name>/SKILL.md`. The skills are edited in another
+repo and copied here by CI, so a change made here is overwritten.
