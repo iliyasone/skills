@@ -1,6 +1,6 @@
 ---
 name: sol-loop
-description: Drive a PR to a clean review. Each round a fresh T3 Code reviewer (GPT-6.1 Sol, Opus as fallback) hunts bugs in the whole diff against the PR's pinned scope; you defend your code, fix the real findings minimally, push, and repeat until a round needs no fix. Use when asked to run sol-loop, "sol loop", babysit a PR, "review and fix until clean", or run a review-fix loop on the current branch.
+description: Drive a PR to a clean review. Each round a fresh T3 Code reviewer (GPT-6.1 Sol, Opus as fallback) hunts bugs in the whole diff against the PR's pinned scope; you defend your code, fix the real findings minimally locally, and repeat until a round needs no fix, then push once and wait for CI. Use when asked to run sol-loop, "sol loop", babysit a PR, "review and fix until clean", or run a review-fix loop on the current branch.
 ---
 
 # Sol Loop
@@ -8,8 +8,9 @@ description: Drive a PR to a clean review. Each round a fresh T3 Code reviewer (
 You are the author and the judge; a separate model is the reviewer. Each round
 a **new** reviewer reads the whole PR cold and hunts for problems inside the
 PR's scope. You check each finding, fix the real ones with the smallest change
-that works, argue back against the wrong ones, push, and start the next round.
-Stop when a round leaves nothing for you to fix.
+that works, argue back against the wrong ones, commit locally, and start the
+next round. Stop when a round leaves nothing for you to fix, then push once and
+verify CI.
 
 The biggest risk of this loop is scope creep: every fix adds diff, the next
 reviewer finds something in that diff, and the PR grows into something nobody
@@ -30,9 +31,9 @@ instead of conceding to whatever a reviewer says.
   statuses and endpoints one side sends and the other reads, and what happens
   while only one side is deployed). Never run a separate loop per PR. The
   steps below apply to each PR of the target: every branch is checked out
-  clean, every repo runs its checks, a fix goes into the PR whose code is
-  wrong, a push to any PR means the next round reviews all of them, and every
-  PR gets the same stamp. `clientRequestId` names the first PR.
+  clean, every repo runs its local checks, a fix goes into the PR whose code is
+  wrong, a fix in any repo means the next round reviews all of them, and at the
+  end every changed PR is pushed and gets the same stamp. `clientRequestId` names the first PR.
 - Check out the head branch; the working tree must be clean and up to date with
   the remote (`git pull --ff-only`).
 - The branch must merge cleanly into the base. If it conflicts, rebase or merge
@@ -203,21 +204,19 @@ drop the rest without listing them in the report.
 If the fixes are pushing the PR past its scope or the diff is growing much
 faster than the problem needs, stop and tell the user rather than continuing.
 
-## 3. Fix and push
+## 3. Fix locally
 
 - Fix the accepted findings; add or adjust a test only where it would have
   caught a bug you fixed.
-- Run the repo's checks; a check your changes turned red is fixed before pushing.
-  A check that is red on the base branch too is not yours; mention it in the
-  report.
-- Commit (one commit per round is fine, the message says which findings it
-  fixes), following the repo's commit conventions, and push.
-- Wait for CI on the pushed commit in the foreground:
-  `gh pr checks <n> --watch --fail-fast`. Don't write your own polling loop or
-  leave a background watcher; it dies with the session. A failure your commit
-  caused is part of this round's fixes.
-- Do not touch the PR title. Update the PR description when the fixes change what
-  it claims.
+- Run the repo's local checks (lint, types, tests); a check your changes turned
+  red is fixed before starting the next round. A check that is red on the base
+  branch too is not yours; mention it in the report.
+- Commit locally (one commit per round is fine, the message says which findings
+  it fixes), following the repo's commit conventions. **Do not push or wait for
+  GitHub CI between rounds** — save the push and CI wait for step 5 so rounds
+  don't burn minutes waiting on intermediate runs.
+- Do not touch the PR title. Keep track of any changes that need a PR
+  description update in step 5.
 
 ## 4. Loop or stop
 
@@ -247,24 +246,33 @@ Your buckets drive the loop, not the reviewer's verdict alone:
 ### The PR changed after the last round
 
 Every round reviews the whole PR, all its commits against the base. If
-anything was pushed after the last round, other than that round's nit fixes,
-the PR as it stands has not been reviewed: run another round on the whole PR
-before calling it clean or merging it. That holds however many rounds the PR
-already had. Writing a commit into a "not seen by a reviewer" list does not
-review it.
+anything was committed or pushed after the last round, other than that round's
+nit fixes, the PR as it stands has not been reviewed: run another round on the
+whole PR before calling it clean or merging it. That holds however many rounds
+the PR already had. Writing a commit into a "not seen by a reviewer" list does
+not review it.
 
 Before merging, also read the PR's unanswered review comments (bots and
 people: `gh api repos/<owner>/<repo>/pulls/<n>/comments`). Judge each like a
 finding from step 2 and answer it on the PR.
 
-## 5. Stamp the PR and report
+## 5. Push, check CI, stamp the PR and report
 
-When the loop ends on a PR, place a compact `sol-loop` table near the **top**
-of its description (with no PR, skip the stamp and `gh pr checks`): directly
-below any author signature alert and `council` table if present, otherwise at
-the very top. Keep the skill name `` `sol-loop` `` as the first column
-header; include 14×14 lab icons (`<picture>`) when used by the repo/global PR
-header rules:
+When the loop ends:
+
+- Push the local commits once (skip push, `gh pr checks`, and stamping if there
+  is no PR yet).
+- Wait for CI on the pushed commit in the foreground:
+  `gh pr checks <n> --watch --fail-fast`. Don't write your own polling loop or
+  leave a background watcher; it dies with the session. If CI catches a real
+  failure your changes caused, fix it, run local checks, and if behaviour code
+  changed run one confirming Sol round before the final push.
+- Update the PR description when the fixes changed what it claims, and place a
+  compact `sol-loop` table near the **top** of its description: directly below
+  any author signature alert and `council` table if present, otherwise at the
+  very top. Keep the skill name `` `sol-loop` `` as the first column header;
+  include 14×14 lab icons (`<picture>`) when used by the repo/global PR header
+  rules:
 
 ```markdown
 | `sol-loop` | Rounds | Verdict |
