@@ -259,24 +259,29 @@ finding from step 2 and answer it on the PR.
 
 ## 5. Stamp the PR and report
 
-When the loop ends on a PR, add one line to its description (with no PR, skip
-the stamp and `gh pr checks`), directly above the agent's generated-by line (such as `🤖 Generated with Claude Code`) if there
-is one, else at the end:
+When the loop ends on a PR, place a compact code-review table near the **top**
+of its description (with no PR, skip the stamp and `gh pr checks`): directly
+below any author signature alert and UI council table if present, otherwise at
+the very top. Follow the repo's or global PR header conventions when defined
+(such as localized headers or lab icons); otherwise use:
 
-```
-Reviewed with babysit-pr: <N> rounds with <model> on <effort>. Verdict: approved
+```markdown
+| Code review (`babysit-pr`) | Rounds | Verdict |
+| --- | :---: | --- |
+| <model> (<effort>) | <N> | <verdict> |
 ```
 
-- Verdict: `approved` when the last reviewer said `APPROVE`; `pushed back`
+- Verdict: `Approved` when the last reviewer said `APPROVE`; `Pushed back`
   when it said `REQUEST_CHANGES` and you closed the loop over its findings
-  or every open item is out of scope or waiting on the user; `no agreement
+  or every open item is out of scope or waiting on the user; `No agreement
   after 10 rounds` when you went back to the user. For the last two, add
-  `, open: <short list of the unfixed blocker/should items>`.
-- `<model>` is the reviewer of the last round (e.g. `GPT-6.1 Sol`,
-  `Claude Opus 5.5`); name both when rounds used different models.
-- Write `on <effort>` only when the task result's `options` confirmed it;
+  `— open: <short list of the unfixed blocker/should items>`.
+- `<model>`: one row per reviewer model that ran rounds (e.g. `GPT-6.1 Sol`,
+  `Claude Opus 5.5`), with its round count.
+- Include `(<effort>)` only when the task result's `options` confirmed it;
   otherwise drop it.
-- Replace an earlier stamp instead of adding a second one.
+- Replace an earlier `babysit-pr` table or legacy `Reviewed with babysit-pr:`
+  line instead of adding a second one.
 
 Then tell the user: rounds and the model of each, what each reviewer found,
 what you fixed (with commit SHAs), what you pushed back on and why, the
