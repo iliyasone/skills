@@ -259,18 +259,21 @@ finding from step 2 and answer it on the PR.
 
 ## 5. Stamp the PR and report
 
-When the loop ends on a PR, place a compact code-review table near the **top**
+When the loop ends on a PR, place a compact `babysit-pr` table near the **top**
 of its description (with no PR, skip the stamp and `gh pr checks`): directly
-below any author signature alert and UI council table if present, otherwise at
-the very top. Follow the repo's or global PR header conventions when defined
-(such as localized headers or lab icons); otherwise use:
+below any author signature alert and `council` table if present, otherwise at
+the very top. Keep the skill name `` `babysit-pr` `` as the first column
+header; include 14×14 lab icons (`<picture>`) when used by the repo/global PR
+header rules:
 
 ```markdown
-| Code review (`babysit-pr`) | Rounds | Verdict |
+| `babysit-pr` | Rounds | Verdict |
 | --- | :---: | --- |
-| <model> (<effort>) | <N> | <verdict> |
+| <lab-icon> <model> (<effort>) | <N> | <verdict> |
 ```
 
+- Localized PRs may translate `Rounds` / `Verdict` (e.g. `Раунды` / `Итог`),
+  keeping `` `babysit-pr` `` as the first column header.
 - Verdict: `Approved` when the last reviewer said `APPROVE`; `Pushed back`
   when it said `REQUEST_CHANGES` and you closed the loop over its findings
   or every open item is out of scope or waiting on the user; `No agreement
