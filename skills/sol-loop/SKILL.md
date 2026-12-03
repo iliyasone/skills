@@ -67,7 +67,7 @@ model and reasoning options.
   "title": "sol-loop #<PR> round <N>",
   "role": "review",
   "mode": "wait",
-  "timeoutMs": 1800000,
+  "timeoutMs": 45000,
   "clientRequestId": "sol-loop-<repo>-<PR>-round-<N>",
   "target": {
     "providerInstanceId": "codex",
@@ -82,10 +82,11 @@ model and reasoning options.
 - The result's `providerInstanceId`, `model` and `options` are the proof of
   which model and effort actually ran; the stamp in step 5 relies on them. If
   they differ from the request, say so in the report.
-- `timeoutMs` is only how long this call waits; it doesn't stop the review.
-  `waitTimedOut: true` means the review is still running: wait for it with
-  `t3_thread_wait` inside the turn rather than posting a mid-loop message to
-  the user; read the completed review with `task_status` and the `taskId`.
+- `timeoutMs` (capped at 45 s by `delegate_task`) is only how long this call
+  waits; it doesn't stop the review. `waitTimedOut: true` means the review is
+  still running: wait for it with `t3_thread_wait` inside the turn rather than
+  posting a mid-loop message to the user; read the completed review with
+  `task_status` and the `taskId`.
 - Start the next round with a new `delegate_task` call and a new
   `clientRequestId`, never by messaging the previous reviewer's thread.
 - A large diff is fine: the model has a context window of about a million
@@ -221,9 +222,10 @@ faster than the problem needs, stop and tell the user rather than continuing.
 ## 4. Loop or stop
 
 **Report only once, after the final cycle.** Never send per-round status updates
-to the user between rounds ("round 3 found 2 issues, running round 4"); keep
-fixing and looping silently until the loop stops, unless a finding explicitly
-requires the user's product decision.
+to the user between rounds ("round 3 found 2 issues, running round 4", "waiting
+for round 8 review", "CI is still running"); keep fixing and looping silently
+until the loop stops, unless a finding explicitly requires the user's product
+decision.
 
 Your buckets drive the loop, not the reviewer's verdict alone:
 
