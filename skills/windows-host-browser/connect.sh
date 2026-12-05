@@ -12,6 +12,9 @@
 # local port. Agents and tools should only ever use $LOCAL below.
 set -u
 
+TUNNEL_ONLY=0
+[ "${1:-}" = "--tunnel-only" ] && TUNNEL_ONLY=1
+
 LOCAL=18800
 CDP="http://127.0.0.1:$LOCAL"
 # KEX pin works around the tailnet MTU blackhole (see SKILL.md).
@@ -36,18 +39,28 @@ if [ -z "${PORT:-}" ]; then
   exit 1
 fi
 
-# 2. Make sure Chrome's CDP answers on the host; if not, (re)launch via the task.
-cdp_on_host() {
-  ssh "${SSH_OPTS[@]}" wsl "ssh windows \"curl -s --max-time 4 127.0.0.1:$PORT/json/version\"" 2>/dev/null \
-    | grep -q '"Browser"'
-}
-if ! cdp_on_host; then
-  ssh "${SSH_OPTS[@]}" wsl "ssh windows 'schtasks /run /tn chromedebug'" >/dev/null 2>&1
-  for _ in 1 2 3 4 5 6; do sleep 3; cdp_on_host && break; done
+# In --tunnel-only mode (used by cdp-tunnel.timer), never launch Chrome:
+# closing all windows must terminate Chrome so updates apply cleanly.
+if [ "$TUNNEL_ONLY" -eq 1 ]; then
+  if pgrep -f -- "[-]L 127.0.0.1:$LOCAL:127.0.0.1:$LOCAL wsl" >/dev/null 2>&1 \
+     && ssh "${SSH_OPTS[@]}" wsl "pgrep -f -- '[-]L 127.0.0.1:$LOCAL:127.0.0.1:$PORT windows'" >/dev/null 2>&1; then
+    echo "TUNNEL_OK=$CDP (port $PORT)"
+    exit 0
+  fi
+else
+  # 2. Make sure Chrome's CDP answers on the host; if not, (re)launch via the task.
+  cdp_on_host() {
+    ssh "${SSH_OPTS[@]}" wsl "ssh windows \"curl -s --max-time 4 127.0.0.1:$PORT/json/version\"" 2>/dev/null \
+      | grep -q '"Browser"'
+  }
   if ! cdp_on_host; then
-    echo "FAIL: Chrome not answering on 127.0.0.1:$PORT on the host after relaunch." >&2
-    echo "      Port gotcha or Death gotcha — see SKILL.md troubleshooting." >&2
-    exit 1
+    ssh "${SSH_OPTS[@]}" wsl "ssh windows 'schtasks /run /tn chromedebug'" >/dev/null 2>&1
+    for _ in 1 2 3 4 5 6; do sleep 3; cdp_on_host && break; done
+    if ! cdp_on_host; then
+      echo "FAIL: Chrome not answering on 127.0.0.1:$PORT on the host after relaunch." >&2
+      echo "      Port gotcha or Death gotcha — see SKILL.md troubleshooting." >&2
+      exit 1
+    fi
   fi
 fi
 
@@ -67,6 +80,11 @@ pkill -f -- "[-]L 127.0.0.1:$LOCAL:127.0.0.1:$LOCAL wsl" 2>/dev/null; sleep 0.3
 ssh -f -N -o ExitOnForwardFailure=yes "${SSH_OPTS[@]}" \
     -L "127.0.0.1:$LOCAL:127.0.0.1:$LOCAL" wsl \
   || { echo "FAIL: could not open the dev-remote->wsl tunnel" >&2; exit 1; }
+
+if [ "$TUNNEL_ONLY" -eq 1 ]; then
+  echo "TUNNEL_OK=$CDP (port $PORT)"
+  exit 0
+fi
 
 if alive; then
   echo "CDP_HTTP=$CDP"
