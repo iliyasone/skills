@@ -182,7 +182,10 @@ finding wrong. Put each finding into exactly one bucket:
 - **Fix**: real and inside the scope. Make the smallest change that removes the
   problem; no surrounding cleanup, no new abstraction, no unrelated test churn.
 - **Push back**: wrong, already handled, taste, or an edge case that needs an
-  unlikely chain of events and would need a new mechanism to cover. Write the
+  unlikely chain of events and would need a new mechanism to cover. Before fixing
+  a `should` or speculative edge-case `blocker`, check whether the fix adds a new
+  mechanism for an unlikely scenario — if so, push back instead of writing code;
+  chasing `APPROVE` by accepting every finding is a failure mode. Write the
   argument; it goes into the next round's prompt and the final report.
 - **Out of scope**: real, but outside the scope from step 0. Don't fix it; list
   it as a follow-up in the report.
@@ -202,8 +205,11 @@ what the product does).
 Nits: fix the ones that sit on lines the PR already changes and take a minute;
 drop the rest without listing them in the report.
 
-If the fixes are pushing the PR past its scope or the diff is growing much
-faster than the problem needs, stop and tell the user rather than continuing.
+From round 3 onward, or once the diff has grown >30% over the starting size from
+step 0, default to **Push back** or **Out of scope** for scope-expanding edge
+cases unless they prevent concrete data loss, money loss, or a crash. If the
+fixes are still pushing the PR past its scope or the diff is growing much faster
+than the problem needs, stop and tell the user rather than continuing.
 
 ## 3. Fix locally
 
