@@ -114,9 +114,11 @@ scheduled task (the source of truth — the port moves, see "Port gotcha";
 (windowless — see "Launching"), and rebuilds both SSH hops
 (dev-remote → wsl → windows) onto local port 18800.
 
-A systemd timer on dev-remote re-runs it every 2 minutes, so the endpoint is
-normally already alive: `systemctl status cdp-tunnel.timer`, logs in
-`journalctl -u cdp-tunnel.service`.
+A systemd timer on dev-remote re-runs `connect.sh --tunnel-only` every 2 minutes
+to keep the SSH tunnels warm without launching Chrome when it is closed:
+`systemctl status cdp-tunnel.timer`, logs in `journalctl -u cdp-tunnel.service`.
+When an agent actually needs the browser, running `connect.sh` (without
+`--tunnel-only`) launches `chromedebug` on demand if Chrome is not running.
 
 If `connect.sh` prints `FAIL`, its message names the layer that broke; the
 sections below are the manual troubleshooting path. As of 2026-09-01 the
@@ -292,35 +294,33 @@ ssh wsl 'ssh windows "schtasks /run /tn chromedebug"'
 # then poll: curl -s "$CDP_HTTP/json/version"
 ```
 
-The task starts Chrome with `--no-startup-window`, so a launch is invisible:
-Chrome runs in the background with CDP up and no window until something opens
-a page (`PUT /json/new` then creates a window on his screen — say so). This is
-what keeps the 2-minute timer from popping Chrome in front of Iliyas after
-every logon; keep the flag whenever the task action is rewritten. The
-"Agent Chrome" shortcut opens the window itself after starting the task. The
-task runs as `LogonType=InteractiveToken` (General tab: "Run only when user is
-logged on"), so it launches into his visible session and stores no password.
+The task starts Chrome **without** `--no-startup-window`, so closing all Agent
+Chrome windows terminates the process cleanly and Chrome updates (`new_chrome.exe`)
+apply normally instead of being blocked forever by a windowless background process.
+The 2-minute `cdp-tunnel.timer` passes `--tunnel-only` so it only keeps the SSH
+tunnels warm and never pops Chrome up on its own; `chromedebug` only launches on
+demand when an agent calls `connect.sh` or when Iliyas opens the "Agent Chrome"
+shortcut. The task runs as `LogonType=InteractiveToken` (General tab: "Run only
+when user is logged on"), so it launches into his visible session and stores no
+password.
 
 If the relaunch works but Chrome is dead again minutes later, don't keep
 relaunching — see "Death gotcha".
 
 ### Iliyas can open it himself — the desktop shortcut
 
-**"Agent Chrome"** on the Windows desktop opens this browser by hand — e.g.
-to sign in to a service so agents can then use the session. It runs
-`C:\chrome-debug\open-debug-chrome.ps1`: if the debug Chrome is already
-running it opens a new window in it; otherwise it starts the `chromedebug`
-task, waits for the debug port to answer, and then opens the window (a
-plain `schtasks /run` would be silently ignored while the task instance is
-still running, because the task uses `MultipleInstances IgnoreNew` — that's
-why the script checks first). So when he needs to log in
-somewhere, point him at the shortcut instead of opening tabs for him.
+**"Agent Chrome"** on the Windows desktop opens this browser directly by running
+`chrome.exe --remote-debugging-port=<PORT> --user-data-dir=C:\chrome-debug`
+(matching the `chromedebug` task). It launches natively with zero wrapper delay,
+opens Chrome's profile picker, binds the debug port, and exits cleanly when all
+windows are closed. So when he needs to log in somewhere, point him at the
+shortcut instead of opening tabs for him.
 
-If the shortcut or opener script is missing, recreate both by running
+If the shortcut is missing or the debug port moves, recreate it by running
 `mk-shortcut.ps1` (next to this file) on the host via the `-EncodedCommand`
-transport. It builds the `.lnk` in `C:\chrome-debug` and moves it to the
-desktop — `WScript.Shell` fails to save directly into the desktop folder
-because its name is Cyrillic (`Рабочий стол`).
+transport. It reads the port from `chromedebug`, builds the `.lnk` in
+`C:\chrome-debug` and moves it to the desktop — `WScript.Shell` fails to save
+directly into the desktop folder because its name is Cyrillic (`Рабочий стол`).
 
 ## Port gotcha — WinNAT can steal the debug port
 
@@ -353,9 +353,10 @@ session 0 are red herrings here — confirm with the log line above.
 
    ```powershell
    $a = New-ScheduledTaskAction -Execute 'C:\Program Files\Google\Chrome\Application\chrome.exe' `
-        -Argument '--remote-debugging-port=<PORT> --user-data-dir=C:\chrome-debug --no-startup-window'
+        -Argument '--remote-debugging-port=<PORT> --user-data-dir=C:\chrome-debug'
    Set-ScheduledTask -TaskName 'chromedebug' -Action $a
    ```
+   (Then re-run `mk-shortcut.ps1` so the desktop shortcut points to `<PORT>` too.)
 
    Quoting through `ssh wsl 'ssh windows "..."'` is brittle; run PowerShell via
    `-EncodedCommand <base64-UTF16LE>` to avoid it.
