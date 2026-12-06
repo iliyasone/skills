@@ -182,10 +182,16 @@ finding wrong. Put each finding into exactly one bucket:
 - **Fix**: real and inside the scope. Make the smallest change that removes the
   problem; no surrounding cleanup, no new abstraction, no unrelated test churn.
 - **Push back**: wrong, already handled, taste, or an edge case that needs an
-  unlikely chain of events and would need a new mechanism to cover. Before fixing
-  a `should` or speculative edge-case `blocker`, check whether the fix adds a new
-  mechanism for an unlikely scenario — if so, push back instead of writing code;
-  chasing `APPROVE` by accepting every finding is a failure mode. Write the
+  unlikely chain of events and would need a new mechanism to cover. **Apply
+  these three rules to every finding before writing code:**
+  1. Write one sentence on what goes wrong for a real person and how often. A
+     finding that needs a rare setup is low priority — list it, don't fix it.
+  2. Stop when nothing new is above low priority. The reviewer's severity label
+     (`blocker`/`should`) does not count — judge real-world impact and
+     frequency yourself (especially in fintech, where every PR touches money).
+  3. If the same area gets flagged two rounds in a row, stop patching it: cut
+     it, simplify it once, or ask the owner.
+  Chasing `APPROVE` by accepting every finding is a failure mode. Write the
   argument; it goes into the next round's prompt and the final report.
 - **Out of scope**: real, but outside the scope from step 0. Don't fix it; list
   it as a follow-up in the report.
@@ -207,9 +213,14 @@ drop the rest without listing them in the report.
 
 From round 3 onward, or once the diff has grown >30% over the starting size from
 step 0, default to **Push back** or **Out of scope** for scope-expanding edge
-cases unless they prevent concrete data loss, money loss, or a crash. If the
-fixes are still pushing the PR past its scope or the diff is growing much faster
-than the problem needs, stop and tell the user rather than continuing.
+cases unless a real person hits the failure regularly. If the fixes are still
+pushing the PR past its scope or the diff is growing much faster than the
+problem needs, stop and tell the user rather than continuing.
+
+For frontend/UI-only changes (especially after a `council`), 1–2 confirming
+rounds are enough — do not run 5–8 Sol rounds polishing UI edge cases. When the
+user asks to run a UI `council` and backend `sol-loop` in parallel, do not
+block UI iterations waiting on cross-repo `sol-loop` rounds.
 
 ## 3. Fix locally
 
@@ -304,7 +315,10 @@ When the loop ends:
 - Replace an earlier `sol-loop` / `babysit-pr` table or legacy `Reviewed with`
   line instead of adding a second one.
 
-Then tell the user: rounds and the model of each, what each reviewer found,
-what you fixed (with commit SHAs), what you pushed back on and why, the
-out-of-scope follow-ups, what waits on their decision, the diff size before and
-after, the state of CI and the PR URL.
+Then report to the user **leading with the deliverable** (PR URLs, what
+changed, rollout/migration plan and downtime if relevant, and what waits on
+their decision — never open with review-round play-by-play). When `sol-loop`
+passed cleanly, one short line (or just the PR's `sol-loop` table) is enough.
+Include detailed round findings, pushbacks, and out-of-scope follow-ups only
+when you pushed back, stopped without agreement, or need a decision from the
+user.
