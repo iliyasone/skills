@@ -18,6 +18,9 @@ asked for. Two rules prevent it: the scope is written down once, before the
 first round, and every reviewer judges against it; and you defend your code
 instead of conceding to whatever a reviewer says.
 
+Before starting — and after any context compaction — re-read this file in full;
+do not rely on a compaction summary.
+
 ## 0. Pin the target and the scope
 
 - Target = the PR number the user gave, or the PR of the current branch
@@ -281,9 +284,11 @@ When the loop ends:
 
 - Push the local commits once (skip push, `gh pr checks`, and stamping if there
   is no PR yet).
-- Wait for CI on the pushed commit in the foreground:
-  `gh pr checks <n> --watch --fail-fast`. Don't write your own polling loop or
-  leave a background watcher; it dies with the session. If CI catches a real
+- Wait for CI on the pushed commit: if your harness provides a PR watcher tool
+  (such as `watch_pull_request`), watch the PR and end your turn without posting
+  intermediate status messages until checks finish; otherwise wait in the
+  foreground with `gh pr checks <n> --watch --fail-fast` (don't write your own
+  polling loop or leave a background watcher). If CI catches a real
   failure your changes caused, fix it, run local checks, and if behaviour code
   changed run one confirming Sol round before the final push.
 - Update the PR description when the fixes changed what it claims, and place a
