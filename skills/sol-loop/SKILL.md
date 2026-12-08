@@ -51,8 +51,8 @@ do not rely on a compaction summary.
 
   The scope is the problem, not a file list: a fix for an in-scope bug may
   touch a file the scope doesn't name.
-- Record the starting point: the head SHA and `git diff --shortstat origin/<base>...HEAD`.
-  The final report compares the diff size against it.
+- Record the starting point: the head SHA (`<start-sha>`) and `git diff --shortstat origin/<base>...HEAD`.
+  Step 5 uses `<start-sha>` to show how much `sol-loop` changed each surface of the PR.
 
 ## 1. Review round
 
@@ -319,6 +319,23 @@ When the loop ends:
   otherwise drop it.
 - Replace an earlier `sol-loop` / `babysit-pr` table or legacy `Reviewed with`
   line instead of adding a second one.
+- **Show what `sol-loop` added in the PR's `Diff` table:** directly below the
+  `sol-loop` table, update the PR's 4-surface `Diff` table (or insert it if
+  missing) with a `` `sol-loop` `` delta row comparing `origin/<base>...<start-sha>`
+  from step 0 against `origin/<base>...HEAD` (using `—` when a surface did not
+  change):
+
+```markdown
+| Diff | Code | Tests | Config | Docs |
+| --- | :---: | :---: | :---: | :---: |
+| Total | `+550/−12` | `+562` | — | `+43/−2` |
+| `sol-loop` | `+52` (+10%) | `+97` (+21%) | — | `+3` (+7%) |
+```
+
+  Generate it with `python3 ~/.agents/bin/pr-diff-table.py origin/<base> --before <start-sha>`
+  (pass `--lang ru` / `--lang en` matching the PR language) when that helper is
+  installed; otherwise compute the four-surface delta from `git diff`. Replace
+  an earlier `Diff` table instead of adding a second one.
 
 Then report to the user **leading with the deliverable** (PR URLs, what
 changed, rollout/migration plan and downtime if relevant, and what waits on
