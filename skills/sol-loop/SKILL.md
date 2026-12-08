@@ -304,8 +304,8 @@ When the loop ends:
 | <lab-icon> <model> (<effort>) | <N> | <verdict> |
 ```
 
-- Localized PRs may translate `Rounds` / `Verdict` (e.g. `Раунды` / `Вердикт`),
-  keeping `` `sol-loop` `` as the first column header.
+- Keep the `sol-loop` and `Diff` header tables in English on every PR, even
+  when the PR body is in another language.
 - **Verdict must state Sol's final approval explicitly:**
   - `✅ **Approved**` when the last reviewer said `APPROVE` on the final pushed head.
   - `❌ **Not approved** — pushed back: <short reason/open items>` when the last
@@ -333,9 +333,8 @@ When the loop ends:
 ```
 
   Generate it with `python3 ~/.agents/bin/pr-diff-table.py origin/<base> --before <start-sha>`
-  (pass `--lang ru` / `--lang en` matching the PR language) when that helper is
-  installed; otherwise compute the four-surface delta from `git diff`. Replace
-  an earlier `Diff` table instead of adding a second one.
+  when that helper is installed; otherwise compute the four-surface delta from
+  `git diff`. Replace an earlier `Diff` table instead of adding a second one.
 
 Then report to the user **leading with the deliverable** (PR URLs, what
 changed, rollout/migration plan and downtime if relevant, and what waits on
