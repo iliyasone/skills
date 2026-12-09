@@ -86,10 +86,11 @@ model and reasoning options.
   which model and effort actually ran; the stamp in step 5 relies on them. If
   they differ from the request, say so in the report.
 - `timeoutMs` (capped at 45 s by `delegate_task`) is only how long this call
-  waits; it doesn't stop the review. `waitTimedOut: true` means the review is
-  still running: wait for it with `t3_thread_wait` inside the turn rather than
-  posting a mid-loop message to the user; read the completed review with
-  `task_status` and the `taskId`.
+  waits; it doesn't stop the review. If the review is still running, follow the
+  call's `next` instruction: when told to end your turn and wait for wakeup, end
+  it silently with no text (never post `"Waiting for…"` or `"…"` between rounds);
+  when no `next` is given, wait with `t3_thread_wait` inside the turn and read
+  the result via `task_status`.
 - Start the next round with a new `delegate_task` call and a new
   `clientRequestId`, never by messaging the previous reviewer's thread.
 - A large diff is fine: the model has a context window of about a million
