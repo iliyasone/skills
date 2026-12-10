@@ -166,8 +166,11 @@ The reviewer prompt must be self-contained:
   logs, queries production databases read-only, and calls live APIs with
   read-only requests, using the repo's skills and the access described in
   AGENTS.md. It uses them to check whether an edge case actually happens and
-  whether a claim in the PR is true, and stops/removes any temporary server,
-  container, or scratch DB it started before finishing. Anything it can't
+  whether a claim in the PR is true — especially before raising a finding about
+  historical/legacy rows, migrations, or old data shapes (never file
+  `blocker`/`should` for data states with 0 matching production rows) — and
+  stops/removes any temporary server, container, or scratch DB it started before
+  finishing. Anything it can't
   settle goes into a **Questions** list: a question for the author, or one the
   author should take to the user.
 - **No persistent side effects:** do not edit repository files, commit, comment
@@ -189,7 +192,8 @@ finding wrong. Put each finding into exactly one bucket:
   unlikely chain of events and would need a new mechanism to cover. **Apply
   these three rules to every finding before writing code:**
   1. Write one sentence on what goes wrong for a real person and how often. A
-     finding that needs a rare setup is low priority — list it, don't fix it.
+     finding that needs a rare setup — or historical/legacy data with 0 matching
+     rows in prod (check the DB first) — is low priority: push back, don't fix it.
   2. Stop when nothing new is above low priority. The reviewer's severity label
      (`blocker`/`should`) does not count — judge real-world impact and
      frequency yourself (especially in fintech, where every PR touches money).
@@ -289,9 +293,13 @@ When the loop ends:
   (such as `watch_pull_request`), watch the PR and end your turn without posting
   intermediate status messages until checks finish; otherwise wait in the
   foreground with `gh pr checks <n> --watch --fail-fast` (don't write your own
-  polling loop or leave a background watcher). If CI catches a real
+  polling loop or leave a background watcher). If a CI job fails or is
+  `cancelled` (e.g. hit a timeout), read its logs to see where it stopped before
+  rerunning — never blindly rerun a hung job. If CI catches a real
   failure your changes caused, fix it, run local checks, and if behaviour code
-  changed run one confirming Sol round before the final push.
+  changed run one confirming Sol round before the final push. Once `APPROVE` and
+  green CI are reached, do not push extra cosmetic/style commits (such as import
+  reordering) that reset CI.
 - Update the PR description when the fixes changed what it claims, and place a
   compact `sol-loop` table near the **top** of its description: directly below
   any author signature alert and `council` table if present, otherwise at the
