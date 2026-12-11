@@ -1,6 +1,6 @@
 ---
 name: sol-loop
-description: Drive a PR to a clean review. Each round a fresh T3 Code reviewer (GPT-6.1 Sol, Opus as fallback) hunts bugs in the whole diff against the PR's pinned scope; you defend your code, fix the real findings minimally locally, and repeat until a round needs no fix, then push once and wait for CI. Use when asked to run sol-loop, "sol loop", babysit a PR, "review and fix until clean", or run a review-fix loop on the current branch.
+description: Drive a PR to a clean review. Each round a fresh T3 Code reviewer (GPT-6.3 Astra, Opus as fallback) hunts bugs in the whole diff against the PR's pinned scope; you defend your code, fix the real findings minimally locally, and repeat until a round needs no fix, then push once and wait for CI. Use when asked to run sol-loop, "sol loop", babysit a PR, "review and fix until clean", or run a review-fix loop on the current branch.
 ---
 
 # Sol Loop
@@ -63,7 +63,7 @@ Reviewers run as T3 Code delegated tasks (`delegate_task` from the `t3-code`
 MCP server), never as the agent's own native sub-agents: only T3 applies the
 model and reasoning options.
 
-**Reviewer: GPT-6.1 Sol on high reasoning.** Each round is a new call:
+**Reviewer: GPT-6.3 Astra on high reasoning.** Each round is a new call:
 
 ```json
 {
@@ -74,7 +74,7 @@ model and reasoning options.
   "clientRequestId": "sol-loop-<repo>-<PR>-round-<N>",
   "target": {
     "providerInstanceId": "codex",
-    "model": "gpt-6.1-sol",
+    "model": "gpt-6.3-astra",
     "options": { "reasoningEffort": "high" }
   },
   "task": "<the reviewer prompt below>"
@@ -104,7 +104,7 @@ provider or the model is missing from `orchestrator_capabilities`: the same
 call with a Claude provider instance that lists `claude-opus-5-5` (prefer the
 one this thread runs on), `"model": "claude-opus-5-5"`,
 `"options": { "effort": "high" }`. Say in the report which rounds used the
-fallback and why. Every round tries GPT-6.1 Sol first.
+fallback and why. Every round tries GPT-6.3 Astra first.
 
 This reviewer is the only one: don't also request `@codex`, CodeRabbit or other
 review bots on the PR unless the user asks.
@@ -226,7 +226,7 @@ pushing the PR past its scope or the diff is growing much faster than the
 problem needs, stop and tell the user rather than continuing.
 
 For frontend/UI-only changes (especially after a `council`), 1–2 confirming
-rounds are enough — do not run 5–8 Sol rounds polishing UI edge cases. When the
+rounds are enough — do not run 5–8 review rounds polishing UI edge cases. When the
 user asks to run a UI `council` and backend `sol-loop` in parallel, do not
 block UI iterations waiting on cross-repo `sol-loop` rounds.
 
@@ -302,7 +302,7 @@ When the loop ends:
   `cancelled` (e.g. hit a timeout), read its logs to see where it stopped before
   rerunning — never blindly rerun a hung job. If CI catches a real
   failure your changes caused, fix it, run local checks, and if behaviour code
-  changed run one confirming Sol round before the final push. Once `APPROVE` and
+  changed run one confirming review round before the final push. Once `APPROVE` and
   green CI are reached, do not push extra cosmetic/style commits (such as import
   reordering) that reset CI.
 - Update the PR description when the fixes changed what it claims, and place a
@@ -320,14 +320,14 @@ When the loop ends:
 
 - Keep the `sol-loop` and `Diff` header tables in English on every PR, even
   when the PR body is in another language.
-- **Verdict must state Sol's final approval explicitly:**
+- **Verdict must state the reviewer's final approval explicitly:**
   - `✅ **Approved**` when the last reviewer said `APPROVE` on the final pushed head.
   - `❌ **Not approved** — pushed back: <short reason/open items>` when the last
     reviewer said `REQUEST_CHANGES` (or the final fix was not re-reviewed) and
     you closed the loop over its findings.
   - `❌ **Not approved** — no agreement after 10 rounds: <short open items>` when
     you went back to the user.
-- `<model>`: one row per reviewer model that ran rounds (e.g. `GPT-6.1 Sol`,
+- `<model>`: one row per reviewer model that ran rounds (e.g. `GPT-6.3 Astra`,
   `Claude Opus 5.5`), with its round count.
 - Include `(<effort>)` only when the task result's `options` confirmed it;
   otherwise drop it.
