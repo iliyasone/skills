@@ -258,10 +258,12 @@ Your buckets drive the loop, not the reviewer's verdict alone:
   reviewer.
 - Nothing to fix → done. That covers `APPROVE`, and also `REQUEST_CHANGES`
   where every open item is pushed back, out of scope, or waiting on the user.
-- **Round 5 is a checkpoint.** The round budget exists so that you dare to say
-  no to a reviewer, never so that code goes unreviewed. At round 5, ask whether
-  the loop is converging: reviewers still finding real `blocker`/`should`
-  bugs → continue; nitpicks, repeats or scope creep → push back and stop.
+- **Round 3 is a checkpoint.** The round budget exists so that you dare to say
+  no to a reviewer, never so that code goes unreviewed. Most PRs should finish
+  in 1–3 rounds; never run rounds 4–6 chasing formal/theoretical edge cases
+  with zero real-world incidence. At round 3, ask whether the loop is
+  converging: reviewers still finding real `blocker`/`should` bugs → continue;
+  formal edge cases, nitpicks, repeats or scope creep → push back and stop.
 - **No agreement after 10 rounds → go back to the user.** This is the most
   important rule of the loop. Stop and tell the user plainly that you can't
   reach agreement with the reviewers: what they keep raising, why you think
@@ -289,9 +291,12 @@ When the loop ends:
 
 - Push the local commits once (skip push, `gh pr checks`, and stamping if there
   is no PR yet).
+- Remember: a GitHub review bot (`@codex`, CodeRabbit) never substitutes for a
+  confirming `sol-loop` round after fixes.
 - Wait for CI on the pushed commit: if your harness provides a PR watcher tool
-  (such as `watch_pull_request`), watch the PR and end your turn without posting
-  intermediate status messages until checks finish; otherwise wait in the
+  (such as `watch_pull_request`), watch the PR and end your turn silently with
+  zero text (never post `"Жду CI…"` or `"Перезапустил lint…"` until checks
+  finish); otherwise wait in the
   foreground with `gh pr checks <n> --watch --fail-fast` (don't write your own
   polling loop or leave a background watcher). If a CI job fails or is
   `cancelled` (e.g. hit a timeout), read its logs to see where it stopped before
