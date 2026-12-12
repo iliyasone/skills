@@ -309,13 +309,14 @@ When the loop ends:
   compact `sol-loop` table near the **top** of its description: directly below
   any author signature alert and `council` table if present, otherwise at the
   very top. Keep the skill name `` `sol-loop` `` as the first column header;
-  include 14×14 lab icons (`<picture>`) when used by the repo/global PR header
-  rules:
+  include 14×14 lab icons (plain `<img>`, never `<picture>`) placed **after** the
+  model name (never at the start of a cell, where GitHub Mobile stretches
+  leading images full-width) when used by the repo/global PR header rules:
 
 ```markdown
 | `sol-loop` | Rounds | Verdict |
 | --- | :---: | --- |
-| <lab-icon> <model> (<effort>) | <N> | <verdict> |
+| <model> (<effort>) <lab-icon> | <N> | <verdict> |
 ```
 
 - Keep the `sol-loop` and `Diff` header tables in English on every PR, even
